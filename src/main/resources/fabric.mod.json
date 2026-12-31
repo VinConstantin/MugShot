@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "facecam",
+	"version": "${version}",
+	"name": "FaceCam",
+	"description": "Puts your live webcam face on your Minecraft head, visible to every player who also has the mod.",
+	"authors": [
+		"FaceCam"
+	],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.facecam.FaceCam"
+		],
+		"client": [
+			"dev.facecam.client.FaceCamClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

@@ -1,0 +1,96 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = 'facecam'
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"facecam" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// Dev client game folder. Use another one to run two clients at once: ./gradlew runClient -PfacecamRunDir=run/bob
+def clientRunDir = (project.findProperty('facecamRunDir') ?: 'run').toString()
+loom.runs.client.runDir = clientRunDir
+
+// Dev client gets its own LWJGL native folder, so it can't clash with a normal Minecraft that is running at the same time.
+loom.runs.client.vmArg("-Dorg.lwjgl.system.SharedLibraryExtractPath=${file("${clientRunDir}/lwjgl-natives").absolutePath.replace('\\', '/')}")
+
+// Developer testing: ./gradlew runClient -PfacecamDebugImage=C:/path/face.png feeds that image instead of the webcam.
+if (project.hasProperty('facecamDebugImage')) {
+	loom.runs.client.vmArg("-Dfacecam.debugImage=${project.property('facecamDebugImage')}")
+}
+if (project.hasProperty('facecamFrontView')) {
+	loom.runs.client.vmArg("-Dfacecam.debugFrontView=true")
+}
+// ./gradlew runClient -PfacecamJoin=localhost  joins that server directly (optionally -PfacecamUser=Name).
+if (project.hasProperty('facecamJoin')) {
+	loom.runs.client.programArgs('--quickPlayMultiplayer', project.property('facecamJoin').toString())
+}
+if (project.hasProperty('facecamUser')) {
+	loom.runs.client.programArgs('--username', project.property('facecamUser').toString())
+}
+
+configurations {
+	// Plain (non-mod) libraries copied straight into the mod jar.
+	bundled
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// OpenCV: webcam capture (videoio) + YuNet face detection (objdetect). Client side only.
+	clientImplementation "org.openpnp:opencv:${project.opencv_version}"
+	bundled "org.openpnp:opencv:${project.opencv_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+def nativeSelection = project.property('facecam_natives').toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+def keepAllNatives = nativeSelection.contains('all')
+
+jar {
+	inputs.property 'facecamNatives', nativeSelection.join(',')
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+	from({ configurations.bundled.collect { zipTree(it) } }) {
+		exclude 'META-INF/**'
+		// Strip the native libraries of platforms we don't ship, to keep the jar small.
+		exclude { details ->
+			def p = details.path
+			if (keepAllNatives || details.directory || !p.startsWith('nu/pattern/opencv/')) {
+				return false
+			}
+			return !nativeSelection.any { p.startsWith("nu/pattern/opencv/${it}/") }
+		}
+	}
+
+	from('THIRD_PARTY_NOTICES.txt')
+}
