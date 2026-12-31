@@ -1,20 +1,24 @@
 {
 	"schemaVersion": 1,
-	"id": "facecam",
+	"id": "mugshot",
 	"version": "${version}",
-	"name": "FaceCam",
+	"name": "Mugshot",
 	"description": "Puts your live webcam face on your Minecraft head, visible to every player who also has the mod.",
 	"authors": [
-		"FaceCam"
+		"Mugshot"
 	],
 	"license": "MIT",
+	"icon": "assets/mugshot/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"dev.facecam.FaceCam"
+			"dev.mugshot.Mugshot"
 		],
 		"client": [
-			"dev.facecam.client.FaceCamClient"
+			"dev.mugshot.client.MugshotClient"
+		],
+		"modmenu": [
+			"dev.mugshot.client.ModMenuIntegration"
 		]
 	},
 	"depends": {
@@ -22,5 +26,11 @@
 		"minecraft": "~26.4.1",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"breaks": {
+		"facecam": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
 	}
 }

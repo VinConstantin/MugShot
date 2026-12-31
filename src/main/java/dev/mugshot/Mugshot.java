@@ -1,7 +1,7 @@
-package dev.facecam;
+package dev.mugshot;
 
-import dev.facecam.net.FaceBroadcastPayload;
-import dev.facecam.net.FaceUploadPayload;
+import dev.mugshot.net.FaceBroadcastPayload;
+import dev.mugshot.net.FaceUploadPayload;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,8 +20,8 @@ import org.slf4j.LoggerFactory;
  * Common / server side. The server never looks at the image: it only checks the packet is sane
  * and relays it to the players who can currently see the sender.
  */
-public class FaceCam implements ModInitializer {
-	public static final String MOD_ID = "facecam";
+public class Mugshot implements ModInitializer {
+	public static final String MOD_ID = "mugshot";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	/** Width and height in pixels of the face image that is sent and drawn on the head. */
@@ -51,7 +51,7 @@ public class FaceCam implements ModInitializer {
 			broadcastToAll(server, player, new FaceBroadcastPayload(player.getUUID(), new byte[0]));
 		});
 
-		LOGGER.info("FaceCam initialized");
+		LOGGER.info("Mugshot initialized");
 	}
 
 	private static void onFaceUpload(MinecraftServer server, ServerPlayer sender, byte[] jpeg) {

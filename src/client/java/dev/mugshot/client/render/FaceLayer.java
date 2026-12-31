@@ -1,8 +1,8 @@
-package dev.facecam.client.render;
+package dev.mugshot.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.facecam.client.FaceCamClient;
+import dev.mugshot.client.MugshotClient;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -30,7 +30,7 @@ public class FaceLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
 	@Override
 	public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, AvatarRenderState state, float yRot, float xRot) {
-		if (state.isInvisible || !FaceCamClient.config().showFaces) {
+		if (state.isInvisible || !MugshotClient.config().showFaces) {
 			return;
 		}
 		Identifier texture = FaceTextures.faceTextureForEntity(state.id);

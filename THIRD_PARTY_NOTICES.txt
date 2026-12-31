@@ -1,4 +1,4 @@
-FaceCam bundles the following third-party components:
+Mugshot bundles the following third-party components:
 
 1. OpenCV 4.9.0 (Java bindings and native library, packaged by OpenPnP as org.openpnp:opencv:4.9.0-0)
    https://opencv.org  /  https://github.com/openpnp/opencv

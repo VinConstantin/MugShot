@@ -3,40 +3,48 @@ plugins {
 }
 
 base {
-	archivesName = 'facecam'
+	archivesName = 'mugshot'
 }
 
 loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"facecam" {
+		"mugshot" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
 	}
 }
 
-// Dev client game folder. Use another one to run two clients at once: ./gradlew runClient -PfacecamRunDir=run/bob
-def clientRunDir = (project.findProperty('facecamRunDir') ?: 'run').toString()
+// Dev client game folder. Use another one to run two clients at once: ./gradlew runClient -PmugshotRunDir=run/bob
+def clientRunDir = (project.findProperty('mugshotRunDir') ?: 'run').toString()
 loom.runs.client.runDir = clientRunDir
 
 // Dev client gets its own LWJGL native folder, so it can't clash with a normal Minecraft that is running at the same time.
 loom.runs.client.vmArg("-Dorg.lwjgl.system.SharedLibraryExtractPath=${file("${clientRunDir}/lwjgl-natives").absolutePath.replace('\\', '/')}")
 
-// Developer testing: ./gradlew runClient -PfacecamDebugImage=C:/path/face.png feeds that image instead of the webcam.
-if (project.hasProperty('facecamDebugImage')) {
-	loom.runs.client.vmArg("-Dfacecam.debugImage=${project.property('facecamDebugImage')}")
+// Developer testing: ./gradlew runClient -PmugshotDebugImage=C:/path/face.png feeds that image instead of the webcam.
+if (project.hasProperty('mugshotDebugImage')) {
+	loom.runs.client.vmArg("-Dmugshot.debugImage=${project.property('mugshotDebugImage')}")
 }
-if (project.hasProperty('facecamFrontView')) {
-	loom.runs.client.vmArg("-Dfacecam.debugFrontView=true")
+if (project.hasProperty('mugshotFrontView')) {
+	loom.runs.client.vmArg("-Dmugshot.debugFrontView=true")
 }
-// ./gradlew runClient -PfacecamJoin=localhost  joins that server directly (optionally -PfacecamUser=Name).
-if (project.hasProperty('facecamJoin')) {
-	loom.runs.client.programArgs('--quickPlayMultiplayer', project.property('facecamJoin').toString())
+// ./gradlew runClient -PmugshotJoin=localhost  joins that server directly (optionally -PmugshotUser=Name).
+if (project.hasProperty('mugshotJoin')) {
+	loom.runs.client.programArgs('--quickPlayMultiplayer', project.property('mugshotJoin').toString())
 }
-if (project.hasProperty('facecamUser')) {
-	loom.runs.client.programArgs('--username', project.property('facecamUser').toString())
+if (project.hasProperty('mugshotUser')) {
+	loom.runs.client.programArgs('--username', project.property('mugshotUser').toString())
+}
+
+repositories {
+	maven {
+		name = 'TerraformersMC (Mod Menu)'
+		url = 'https://maven.terraformersmc.com/releases/'
+		content { includeGroup 'com.terraformersmc' }
+	}
 }
 
 configurations {
@@ -48,6 +56,9 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional at runtime: opens the settings screen. Not bundled.
+	clientImplementation "com.terraformersmc:modmenu:${project.modmenu_version}"
 
 	// OpenCV: webcam capture (videoio) + YuNet face detection (objdetect). Client side only.
 	clientImplementation "org.openpnp:opencv:${project.opencv_version}"
@@ -73,11 +84,11 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
-def nativeSelection = project.property('facecam_natives').toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+def nativeSelection = project.property('mugshot_natives').toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
 def keepAllNatives = nativeSelection.contains('all')
 
 jar {
-	inputs.property 'facecamNatives', nativeSelection.join(',')
+	inputs.property 'mugshotNatives', nativeSelection.join(',')
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
 	from({ configurations.bundled.collect { zipTree(it) } }) {

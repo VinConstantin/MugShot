@@ -1,4 +1,4 @@
-package dev.facecam.client.render;
+package dev.mugshot.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -8,7 +8,7 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import dev.facecam.FaceCam;
+import dev.mugshot.Mugshot;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.HashMap;
@@ -63,17 +63,17 @@ public final class FaceTextures {
 			IntBuffer comp = stack.mallocInt(1);
 			pixels = STBImage.stbi_load_from_memory(encoded, w, h, comp, 4);
 			if (pixels == null) {
-				FaceCam.LOGGER.debug("[FaceCam] bad face image from {}: {}", player, STBImage.stbi_failure_reason());
+				Mugshot.LOGGER.debug("[Mugshot] bad face image from {}: {}", player, STBImage.stbi_failure_reason());
 				return;
 			}
-			if (w.get(0) != FaceCam.FACE_SIZE || h.get(0) != FaceCam.FACE_SIZE) {
+			if (w.get(0) != Mugshot.FACE_SIZE || h.get(0) != Mugshot.FACE_SIZE) {
 				return;
 			}
 
 			Entry entry = ENTRIES.computeIfAbsent(player, FaceTextures::createEntry);
-			try (NativeImage image = new NativeImage(FaceCam.FACE_SIZE, FaceCam.FACE_SIZE, false)) {
+			try (NativeImage image = new NativeImage(Mugshot.FACE_SIZE, Mugshot.FACE_SIZE, false)) {
 				// stb gives R,G,B,A bytes, which is exactly NativeImage's RGBA memory layout.
-				MemoryUtil.memCopy(MemoryUtil.memAddress(pixels), image.getPointer(), (long) FaceCam.FACE_SIZE * FaceCam.FACE_SIZE * 4);
+				MemoryUtil.memCopy(MemoryUtil.memAddress(pixels), image.getPointer(), (long) Mugshot.FACE_SIZE * Mugshot.FACE_SIZE * 4);
 				image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), entry.texture.texture());
 			}
 			entry.lastUpdate = System.currentTimeMillis();
@@ -87,11 +87,11 @@ public final class FaceTextures {
 
 	private static Entry createEntry(UUID player) {
 		GpuDevice device = RenderSystem.getDevice();
-		GpuTexture texture = device.createTexture(() -> "FaceCam " + player, 5, GpuFormat.RGBA8_UNORM, FaceCam.FACE_SIZE, FaceCam.FACE_SIZE, 1, 1);
+		GpuTexture texture = device.createTexture(() -> "Mugshot " + player, 5, GpuFormat.RGBA8_UNORM, Mugshot.FACE_SIZE, Mugshot.FACE_SIZE, 1, 1);
 		GpuTextureView view = device.createTextureView(texture);
 		GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 		TextureResources resources = new TextureResources(texture, view, sampler);
-		Identifier id = FaceCam.id("face/" + player);
+		Identifier id = Mugshot.id("face/" + player);
 		Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
 		return new Entry(id, resources);
 	}

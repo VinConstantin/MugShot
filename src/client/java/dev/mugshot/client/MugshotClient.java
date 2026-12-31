@@ -1,11 +1,11 @@
-package dev.facecam.client;
+package dev.mugshot.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.facecam.client.camera.FaceCapture;
-import dev.facecam.client.render.FaceLayer;
-import dev.facecam.client.render.FaceTextures;
-import dev.facecam.net.FaceBroadcastPayload;
-import dev.facecam.net.FaceUploadPayload;
+import dev.mugshot.client.camera.FaceCapture;
+import dev.mugshot.client.render.FaceLayer;
+import dev.mugshot.client.render.FaceTextures;
+import dev.mugshot.net.FaceBroadcastPayload;
+import dev.mugshot.net.FaceUploadPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -20,12 +20,12 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.network.chat.Component;
 
-public class FaceCamClient implements ClientModInitializer {
-	private static final boolean DEBUG_FRONT_VIEW = Boolean.getBoolean("facecam.debugFrontView");
+public class MugshotClient implements ClientModInitializer {
+	private static final boolean DEBUG_FRONT_VIEW = Boolean.getBoolean("mugshot.debugFrontView");
 
 	private static int debugTicks;
 
-	private static FaceCamConfig config;
+	private static MugshotConfig config;
 	private static FaceCapture capture;
 	private static KeyMapping toggleKey;
 
@@ -35,17 +35,32 @@ public class FaceCamClient implements ClientModInitializer {
 	private static boolean sharing;
 	private static int lastStatusVersion;
 
-	public static FaceCamConfig config() {
+	public static MugshotConfig config() {
 		return config;
+	}
+
+	static FaceCapture capture() {
+		return capture;
+	}
+
+	/** Turns the camera on or off and remembers the choice. */
+	static void setEnabled(boolean enabled) {
+		config.enabled = enabled;
+		config.save();
+		if (enabled) {
+			capture.start();
+		} else {
+			capture.stop();
+		}
 	}
 
 	@Override
 	public void onInitializeClient() {
-		config = FaceCamConfig.load();
+		config = MugshotConfig.load();
 		capture = new FaceCapture(config);
 
 		toggleKey = KeyMappingHelper.registerKeyMapping(
-			new KeyMapping("key.facecam.toggle", InputConstants.KEY_K, KeyMapping.Category.MULTIPLAYER));
+			new KeyMapping("key.mugshot.toggle", InputConstants.KEY_K, KeyMapping.Category.MULTIPLAYER));
 
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
 			if (renderer instanceof AvatarRenderer<?> avatarRenderer) {
@@ -71,8 +86,8 @@ public class FaceCamClient implements ClientModInitializer {
 			sharing = false;
 		}));
 
-		ClientTickEvents.END_CLIENT_TICK.register(FaceCamClient::tick);
-		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> capture.stop());
+		ClientTickEvents.END_CLIENT_TICK.register(MugshotClient::tick);
+		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> capture.stopAndWait());
 
 		if (config.enabled) {
 			capture.start();
@@ -81,15 +96,8 @@ public class FaceCamClient implements ClientModInitializer {
 
 	private static void tick(Minecraft mc) {
 		while (toggleKey.consumeClick()) {
-			config.enabled = !config.enabled;
-			config.save();
-			if (config.enabled) {
-				capture.start();
-				message(mc, "FaceCam: camera ON");
-			} else {
-				capture.stop();
-				message(mc, "FaceCam: camera OFF");
-			}
+			setEnabled(!config.enabled);
+			message(mc, config.enabled ? "Mugshot: camera ON" : "Mugshot: camera OFF");
 		}
 
 		if (capture.statusVersion() != lastStatusVersion) {
@@ -105,7 +113,7 @@ public class FaceCamClient implements ClientModInitializer {
 			return;
 		}
 
-		// Developer testing only (-Dfacecam.debugFrontView=true): keep the camera looking at your own face.
+		// Developer testing only (-Dmugshot.debugFrontView=true): keep the camera looking at your own face.
 		if (DEBUG_FRONT_VIEW) {
 			if (mc.options.getCameraType() != CameraType.THIRD_PERSON_FRONT) {
 				mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
